@@ -1,5 +1,7 @@
+
 #include "FolderScanner.h"
 #include <filesystem>
+#include <system_error>
 
 namespace fs = std::filesystem;
 
@@ -7,24 +9,47 @@ std::vector<FileInfo> scanFolder(const std::string& folderPath)
 {
     std::vector<FileInfo> files;
 
-    try
+    // Check whether the given path exists and is a directory.
+    std::error_code error;
+
+    if (!fs::exists(folderPath, error) || error)
     {
-        for (const auto& entry : fs::recursive_directory_iterator(folderPath))
-        {
-            if (entry.is_regular_file())
-            {
-                FileInfo file;
-
-                file.path = entry.path().string();
-                file.name = entry.path().filename().string();
-
-                files.push_back(file);
-            }
-        }
+        return files;
     }
-    catch (const fs::filesystem_error&)
+
+    if (!fs::is_directory(folderPath, error) || error)
     {
-        // Handle inaccessible or invalid folders safely.
+        return files;
+    }
+
+    // Scan folders recursively without stopping on permission errors.
+    fs::recursive_directory_iterator iterator(
+        folderPath,
+        fs::directory_options::skip_permission_denied,
+        error
+    );
+
+    fs::recursive_directory_iterator end;
+
+    while (iterator != end)
+    {
+        if (iterator->is_regular_file(error) && !error)
+        {
+            FileInfo file;
+
+            file.path = iterator->path().string();
+            file.name = iterator->path().filename().string();
+
+            files.push_back(file);
+        }
+
+        error.clear();
+        iterator.increment(error);
+
+        if (error)
+        {
+            error.clear();
+        }
     }
 
     return files;
