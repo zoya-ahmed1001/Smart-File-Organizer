@@ -1,37 +1,63 @@
 
 #include "FolderScanner.h"
 #include "ExtensionAnalyzer.h"
+#include "HashCalculator.h"
+
 #include <iostream>
 #include <vector>
 #include <string>
 
+using namespace std;
+
 int main()
 {
-    std::string folderPath;
+    string folderPath;
 
-    std::cout << "Enter folder path to scan: ";
-    std::getline(std::cin, folderPath);
+    // Ask the user for the folder path
+    cout << "Enter folder path to scan: ";
+    getline(cin, folderPath);
 
-    std::vector<FileInfo> files = scanFolder(folderPath);
+    // Scan the selected folder
+    vector<FileInfo> files = scanFolder(folderPath);
 
+    // Check whether files were found
     if (files.empty())
     {
-        std::cout << "No files found or folder is invalid.\n";
+        cout << "\nNo files found or folder is invalid.\n";
         return 0;
     }
 
+    // Analyze file information
     analyzeFileInfo(files);
 
-    std::cout << "\nTotal files found: " << files.size() << "\n";
+    // Calculate SHA-256 hashes
+    calculateHashes(files);
+
+    // Display scan results
+    cout << "\n========== SCAN RESULTS ==========\n";
+    cout << "Total files found: " << files.size() << "\n";
 
     for (const auto& file : files)
     {
-        std::cout << "\nName: " << file.name;
-        std::cout << "\nPath: " << file.path;
-        std::cout << "\nExtension: "
-                  << (file.extension.empty() ? "No extension" : file.extension);
-        std::cout << "\nSize: " << file.size << " bytes\n";
+        cout << "\n----------------------------------\n";
+
+        cout << "Name: " << file.name << "\n";
+
+        cout << "Path: " << file.path << "\n";
+
+        cout << "Extension: "
+             << (file.extension.empty()
+                 ? "No extension"
+                 : file.extension) << "\n";
+
+        cout << "Category: " << file.category << "\n";
+
+        cout << "Size: " << file.size << " bytes\n";
+
+        cout << "SHA-256 Hash: " << file.hash << "\n";
     }
+
+    cout << "\n========== SCAN COMPLETED ==========\n";
 
     return 0;
 }

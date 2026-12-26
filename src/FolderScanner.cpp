@@ -1,16 +1,19 @@
 
 #include "FolderScanner.h"
+
 #include <filesystem>
 #include <system_error>
 
-namespace fs = std::filesystem;
+using namespace std;
 
-std::vector<FileInfo> scanFolder(const std::string& folderPath)
+namespace fs = filesystem;
+
+vector<FileInfo> scanFolder(const string& folderPath)
 {
-    std::vector<FileInfo> files;
+    vector<FileInfo> files;
 
     // Check whether the given path exists and is a directory.
-    std::error_code error;
+    error_code error;
 
     if (!fs::exists(folderPath, error) || error)
     {
@@ -31,8 +34,15 @@ std::vector<FileInfo> scanFolder(const std::string& folderPath)
 
     fs::recursive_directory_iterator end;
 
+    // Check whether the iterator was created successfully.
+    if (error)
+    {
+        return files;
+    }
+
     while (iterator != end)
     {
+        // Check whether the current entry is a regular file.
         if (iterator->is_regular_file(error) && !error)
         {
             FileInfo file;
@@ -43,6 +53,7 @@ std::vector<FileInfo> scanFolder(const std::string& folderPath)
             files.push_back(file);
         }
 
+        // Clear errors before moving to the next entry.
         error.clear();
         iterator.increment(error);
 
