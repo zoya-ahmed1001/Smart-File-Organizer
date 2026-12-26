@@ -1,0 +1,13 @@
+# Compiled programs
+SmartFileOrganizer
+test_scanner
+
+# Temporary test files
+test_scanner.cpp
+test_data/
+test_empty/
+test_access/
+test_variety/
+
+# Object files
+*.o
