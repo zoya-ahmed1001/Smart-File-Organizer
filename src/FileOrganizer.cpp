@@ -1,4 +1,6 @@
+
 #include "FileOrganizer.h"
+
 #include <filesystem>
 #include <system_error>
 #include <exception>
@@ -9,71 +11,111 @@ std::vector<OrganizationResult> organizeFiles(
     const std::vector<FileInfo>& files,
     const std::vector<std::string>& destinationPaths,
     bool confirmed
-) {
+)
+{
     std::vector<OrganizationResult> results;
 
-    if (files.size() != destinationPaths.size()) {
+    if (files.size() != destinationPaths.size())
+    {
         return results;
     }
 
-    for (std::size_t i = 0; i < files.size(); ++i) {
+    for (std::size_t i = 0; i < files.size(); ++i)
+    {
         OrganizationResult result;
 
         result.sourcePath = files[i].path;
         result.destinationPath = destinationPaths[i];
 
-        if (!confirmed) {
+        if (!confirmed)
+        {
             result.status = "Skipped";
             result.reason = "Operation cancelled by user";
             results.push_back(result);
             continue;
         }
 
-        try {
+        try
+        {
             fs::path source(files[i].path);
             fs::path destination(destinationPaths[i]);
 
-            if (!fs::exists(source) || !fs::is_regular_file(source)) {
+            if (destinationPaths[i].empty())
+            {
+                result.status = "Skipped";
+                result.reason = "Destination path unavailable";
+            }
+            else if (!fs::exists(source) ||
+                     !fs::is_regular_file(source))
+            {
                 result.status = "Skipped";
                 result.reason = "Source file does not exist";
             }
-            else if (fs::exists(destination)) {
+            else if (fs::exists(destination))
+            {
                 result.status = "Skipped";
                 result.reason = "Destination file already exists";
             }
-            else {
+            else
+            {
                 std::error_code error;
 
-                bool copied = fs::copy_file(
-                    source,
-                    destination,
-                    fs::copy_options::none,
-                    error
-                );
+                // Create destination folders only after confirmation.
+                fs::create_directories(destination.parent_path(), error);
 
-                if (!copied || error) {
+                if (error)
+                {
                     result.status = "Skipped";
-                    result.reason = error ? error.message() : "File copy failed";
+                    result.reason = "Cannot create destination folder: "
+                                    + error.message();
                 }
-                else {
-                    fs::remove(source, error);
+                else
+                {
+                    bool copied = fs::copy_file(
+                        source,
+                        destination,
+                        fs::copy_options::none,
+                        error
+                    );
 
-                    if (error) {
+                    if (!copied || error)
+                    {
                         result.status = "Skipped";
-                        result.reason = "File copied but source removal failed: " + error.message();
+                        result.reason = error
+                            ? error.message()
+                            : "File copy failed";
                     }
-                    else {
-                        result.status = "Moved";
-                        result.reason = "File moved successfully";
+                    else
+                    {
+                        error.clear();
+                        fs::remove(source, error);
+
+                        if (error)
+                        {
+                            // Avoid leaving an extra copy if removal fails.
+                            std::error_code cleanupError;
+                            fs::remove(destination, cleanupError);
+
+                            result.status = "Skipped";
+                            result.reason =
+                                "Source removal failed: " + error.message();
+                        }
+                        else
+                        {
+                            result.status = "Moved";
+                            result.reason = "File moved successfully";
+                        }
                     }
                 }
             }
         }
-        catch (const fs::filesystem_error& error) {
+        catch (const fs::filesystem_error& error)
+        {
             result.status = "Skipped";
             result.reason = error.what();
         }
-        catch (const std::exception& error) {
+        catch (const std::exception& error)
+        {
             result.status = "Skipped";
             result.reason = error.what();
         }
